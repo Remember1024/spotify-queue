@@ -1,0 +1,24 @@
+services:
+  backend:
+    build: ./backend
+    container_name: twitch-spotify-backend
+    ports:
+      - "127.0.0.1:8787:8787"
+    env_file:
+      - ./backend/.env
+    environment:
+      - FRONTEND_URL=http://localhost:5173
+      - SQLITE_DB_PATH=/app/data/song_requests.db
+    volumes:
+      - ./backend/data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: twitch-spotify-frontend
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - backend
+    restart: unless-stopped
+

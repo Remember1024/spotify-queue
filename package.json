@@ -1,0 +1,24 @@
+{
+  "name": "twitch-spotify-queue",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Multi-user Twitch Channel Points & Fossabot Spotify Song Request System on Cloudflare Workers + D1.",
+  "type": "module",
+  "workspaces": [
+    "worker",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n worker,frontend -c cyan,magenta \"npm --workspace=worker run dev\" \"npm --workspace=frontend run dev\"",
+    "dev:local": "concurrently -n backend,frontend -c cyan,magenta \"npm --workspace=backend run dev\" \"npm --workspace=frontend run dev\"",
+    "dev:worker": "npm --workspace=worker run dev",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build": "npm --workspace=frontend run build",
+    "deploy": "npm run build && npm --workspace=worker run deploy",
+    "test": "npm --workspace=worker test && npm --workspace=backend test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

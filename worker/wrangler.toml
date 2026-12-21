@@ -1,0 +1,16 @@
+name = "twitch-spotify-queue"
+main = "src/index.js"
+compatibility_date = "2025-02-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "../frontend/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "twitch_spotify_db"
+database_id = "5419bfef-cc4b-415d-8077-eab647d9572f"
+migrations_dir = "migrations"
+

@@ -1,0 +1,25 @@
+# Copy this file to .dev.vars for local wrangler dev
+# For production, set these using: npx wrangler secret put <KEY>
+
+# Public base URL of your deployed Worker (no trailing slash)
+# Example: https://twitch-spotify-queue.your-subdomain.workers.dev
+APP_BASE_URL=http://127.0.0.1:8787
+
+# Random 64-char hex string for encrypting tokens & signing session cookies
+SESSION_SECRET=replace-with-a-random-64-char-hex-string-for-session-and-encryption
+
+# Twitch Developer Application (https://dev.twitch.tv/console)
+# Redirect URI: <APP_BASE_URL>/api/auth/twitch/callback
+TWITCH_CLIENT_ID=your_twitch_client_id
+TWITCH_CLIENT_SECRET=your_twitch_client_secret
+# Random secret for verifying Twitch EventSub webhook signatures
+TWITCH_EVENTSUB_SECRET=replace-with-a-random-eventsub-webhook-secret
+
+# Spotify Developer Application (https://developer.spotify.com/dashboard)
+# Redirect URI: <APP_BASE_URL>/api/spotify/callback
+SPOTIFY_CLIENT_ID=your_spotify_client_id
+SPOTIFY_CLIENT_SECRET=your_spotify_client_secret
+
+# Official Fossabot API base
+FOSSABOT_API_BASE=https://api.fossabot.com/v2
+

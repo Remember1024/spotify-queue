@@ -28,6 +28,7 @@ import {
   exchangeSpotifyCodeForChannel,
   getChannelCurrentPlayback,
   getChannelSpotifyCredentials,
+  getChannelSpotifyQueue,
   getChannelSpotifyStatus,
   getSpotifyAuthUrl,
   SpotifyApiError,
@@ -559,11 +560,11 @@ export function createWorkerApp() {
   app.get('/api/fossabot/sr', verifyFossabotMultiTenant, async (c) => {
     const { channel, userLogin, userDisplay, userId, isModerator } = c.get('fossabot');
     const q = (c.req.query('q') || '').trim();
-    if (!q) return c.text(`@${userDisplay}, usage: !sr https://open.spotify.com/track/...`);
+    if (!q) return c.text(`@${userDisplay}, usage: !sr <Spotify/YouTube link or song name>`);
 
     try {
       const { track } = await addSongRequest(c.env, channel.twitch_user_id, {
-        urlOrUri: q.split(/\s+/)[0],
+        urlOrUri: q,
         requesterLogin: userLogin,
         requesterDisplay: userDisplay,
         requesterId: userId,
@@ -589,6 +590,20 @@ export function createWorkerApp() {
 
   app.get('/api/fossabot/queue', verifyFossabotMultiTenant, async (c) => {
     const { channel } = c.get('fossabot');
+    try {
+      const spotifyQueue = await getChannelSpotifyQueue(c.env, channel.twitch_user_id);
+      if (spotifyQueue.queue.length > 0) {
+        const list = spotifyQueue.queue
+          .slice(0, 4)
+          .map((item, i) => `${i + 1}. "${item.name}" - ${item.artists}`)
+          .join(' | ');
+        const extra = spotifyQueue.queue.length > 4 ? ` (+${spotifyQueue.queue.length - 4} more)` : '';
+        return c.text(`Spotify Queue (${spotifyQueue.queue.length}): ${list}${extra}`);
+      }
+    } catch {
+      // Fallback to D1 pending queue (e.g. YouTube-only or Spotify not connected)
+    }
+
     const pending = await getPendingQueue(c.env.DB, channel.twitch_user_id);
     if (pending.length === 0) return c.text('The song request queue is empty.');
     const list = pending

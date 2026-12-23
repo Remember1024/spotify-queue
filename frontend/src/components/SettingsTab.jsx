@@ -113,6 +113,20 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
     }
   };
 
+  const handleSelectPreset = async (preset) => {
+    setForm((prev) => ({ ...prev, overlay_preset: preset.id }));
+    try {
+      await apiRequest('/api/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ overlay_preset: preset.id }),
+      });
+      onNotify(`OBS Overlay switched to ${preset.name}!`, 'success');
+      onRefresh();
+    } catch (err) {
+      onNotify(err.message, 'error');
+    }
+  };
+
   const toggle = (key) => setForm((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
@@ -212,7 +226,7 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
               return (
                 <div
                   key={preset.id}
-                  onClick={() => setForm({ ...form, overlay_preset: preset.id })}
+                  onClick={() => handleSelectPreset(preset)}
                   className={`rounded-xl border p-3.5 cursor-pointer transition ${
                     selected
                       ? 'border-spotify-green bg-spotify-green/10'

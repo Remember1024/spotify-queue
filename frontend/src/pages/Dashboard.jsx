@@ -56,26 +56,32 @@ export default function Dashboard() {
     }
   }, []);
 
-  const fetchAll = useCallback(async () => {
+  const fetchAll = useCallback(async (includeSlow = true) => {
     if (!auth.authenticated) return;
     try {
-      const [statusRes, currentRes, queueRes, historyRes, settingsRes, rulesRes, healthRes] =
-        await Promise.all([
+      const fastRequests = [
+        apiRequest('/api/spotify/current'),
+        apiRequest('/api/song-request/queue'),
+        apiRequest('/api/song-request/history?limit=50'),
+      ];
+      if (includeSlow) {
+        fastRequests.push(
           apiRequest('/api/spotify/status'),
-          apiRequest('/api/spotify/current'),
-          apiRequest('/api/song-request/queue'),
-          apiRequest('/api/song-request/history?limit=50'),
           apiRequest('/api/settings'),
           apiRequest('/api/song-request/user-rules'),
-          apiRequest('/api/health'),
-        ]);
-      setSpotifyStatus(statusRes);
-      setPlayback(currentRes);
-      setQueue(queueRes.queue || []);
-      setHistory(historyRes.history || []);
-      setSettings(settingsRes.settings || null);
-      setUserRules(rulesRes.rules || []);
-      setHealth(healthRes);
+          apiRequest('/api/health')
+        );
+      }
+      const results = await Promise.all(fastRequests);
+      setPlayback(results[0]);
+      setQueue(results[1].queue || []);
+      setHistory(results[2].history || []);
+      if (includeSlow) {
+        setSpotifyStatus(results[3]);
+        setSettings(results[4].settings || null);
+        setUserRules(results[5].rules || []);
+        setHealth(results[6]);
+      }
     } catch (err) {
       if (err.status === 401) {
         setAuth({ checked: true, authenticated: false, channel: null });
@@ -100,8 +106,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!auth.authenticated) return;
-    fetchAll();
-    const timer = setInterval(fetchAll, 5000);
+    fetchAll(true);
+    let tick = 0;
+    const timer = setInterval(() => {
+      tick += 1;
+      fetchAll(tick % 4 === 0);
+    }, 5000);
     return () => clearInterval(timer);
   }, [auth.authenticated, fetchAll]);
 

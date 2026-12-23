@@ -5,6 +5,7 @@ import {
   getChannelDevices,
   getSpotifyTrack,
   parseSpotifyTrackUrl,
+  searchSpotifyTrack,
   skipChannelTrack,
   SpotifyApiError,
 } from './spotifyService.js';
@@ -89,6 +90,15 @@ export async function setUserRule(db, channelId, userLogin, rule, note = '') {
 
 export async function syncPlaybackWithQueue(db, channelId, playback) {
   if (!playback?.track?.id) return;
+  const now = Date.now();
+
+  // Mark any previously 'playing' track that is no longer the current track as 'played'
+  await db
+    .prepare(
+      "UPDATE song_requests SET status = 'played', played_at = COALESCE(played_at, ?) WHERE channel_id = ? AND status = 'playing' AND track_id != ?"
+    )
+    .bind(now, channelId, playback.track.id)
+    .run();
 
   const matchingPending = await db
     .prepare(
@@ -98,7 +108,6 @@ export async function syncPlaybackWithQueue(db, channelId, playback) {
     .first();
 
   if (matchingPending) {
-    const now = Date.now();
     await db
       .prepare(
         "UPDATE song_requests SET status = 'played', played_at = COALESCE(played_at, ?) WHERE channel_id = ? AND status = 'playing'"
@@ -154,16 +163,43 @@ export async function addSongRequest(
   const parsedSpotify = parseSpotifyTrackUrl(urlOrUri);
   const parsedYouTube = parsedSpotify.valid ? { valid: false } : parseYouTubeUrl(urlOrUri);
 
-  if (!parsedSpotify.valid && !parsedYouTube.valid) {
-    throw new RequestRuleError(
-      'Please send a valid Spotify track link or YouTube video link.',
-      400,
-      'INVALID_URL'
-    );
-  }
+  let provider = null;
+  let trackId = null;
+  let prefetchedSpotifyTrack = null;
 
-  const provider = parsedSpotify.valid ? 'spotify' : 'youtube';
-  const trackId = parsedSpotify.valid ? parsedSpotify.trackId : parsedYouTube.videoId;
+  if (parsedSpotify.valid) {
+    provider = 'spotify';
+    trackId = parsedSpotify.trackId;
+  } else if (parsedYouTube.valid) {
+    provider = 'youtube';
+    trackId = parsedYouTube.videoId;
+  } else {
+    const cleanQuery = String(urlOrUri || '').trim();
+    if (!cleanQuery || /^https?:\/\//i.test(cleanQuery) || /^spotify:/i.test(cleanQuery)) {
+      throw new RequestRuleError(
+        'Please send a valid Spotify track link, YouTube video link, or song name.',
+        400,
+        'INVALID_URL'
+      );
+    }
+    if (settings.allowed_provider === 'youtube') {
+      throw new RequestRuleError(
+        'YouTube-only mode requires a YouTube video link.',
+        400,
+        'PROVIDER_NOT_ALLOWED'
+      );
+    }
+    prefetchedSpotifyTrack = await searchSpotifyTrack(env, channelId, cleanQuery);
+    if (!prefetchedSpotifyTrack) {
+      throw new RequestRuleError(
+        `No Spotify track found for "${cleanQuery}".`,
+        404,
+        'TRACK_NOT_FOUND'
+      );
+    }
+    provider = 'spotify';
+    trackId = prefetchedSpotifyTrack.id;
+  }
 
   if (settings.allowed_provider === 'spotify' && provider !== 'spotify') {
     throw new RequestRuleError('Only Spotify track links are accepted on this channel.', 400, 'PROVIDER_NOT_ALLOWED');
@@ -227,7 +263,7 @@ export async function addSongRequest(
   let activeDevice = null;
 
   if (provider === 'spotify') {
-    track = await getSpotifyTrack(env, channelId, trackId);
+    track = prefetchedSpotifyTrack || (await getSpotifyTrack(env, channelId, trackId));
     if (!settings.allow_explicit && track.explicit && !canBypassLimits) {
       throw new RequestRuleError('Explicit tracks are disabled.', 400, 'EXPLICIT_DISABLED');
     }

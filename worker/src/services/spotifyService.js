@@ -370,6 +370,45 @@ export async function getSpotifyTrack(env, channelId, trackId) {
   };
 }
 
+export async function searchSpotifyTrack(env, channelId, query) {
+  const params = new URLSearchParams({
+    q: query,
+    type: 'track',
+    limit: '1',
+  });
+  const data = await spotifyFetch(env, channelId, `/search?${params.toString()}`);
+  const item = data?.tracks?.items?.[0];
+  if (!item) return null;
+  return {
+    id: item.id,
+    uri: item.uri,
+    name: item.name,
+    artists: (item.artists || []).map((a) => a.name).join(', '),
+    album: item.album?.name || '',
+    albumArtUrl: item.album?.images?.[0]?.url || item.album?.images?.[1]?.url || null,
+    durationMs: item.duration_ms || 0,
+    explicit: Boolean(item.explicit),
+    externalUrl: item.external_urls?.spotify || `https://open.spotify.com/track/${item.id}`,
+  };
+}
+
+export async function getChannelSpotifyQueue(env, channelId) {
+  const data = await spotifyFetch(env, channelId, '/me/player/queue');
+  const mapTrack = (item) =>
+    item && item.type === 'track'
+      ? {
+          id: item.id,
+          name: item.name,
+          artists: (item.artists || []).map((a) => a.name).join(', '),
+        }
+      : null;
+
+  return {
+    currentlyPlaying: mapTrack(data?.currently_playing),
+    queue: (data?.queue || []).map(mapTrack).filter(Boolean),
+  };
+}
+
 export async function addTrackToChannelQueue(env, channelId, trackUri, deviceId = null) {
   const params = new URLSearchParams({ uri: trackUri });
   if (deviceId) params.set('device_id', deviceId);

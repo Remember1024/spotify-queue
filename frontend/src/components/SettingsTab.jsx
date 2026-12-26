@@ -127,6 +127,33 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
     }
   };
 
+  const handleSelectNextCount = async (count) => {
+    const showNext = count > 0;
+    setForm((prev) => ({
+      ...prev,
+      overlay_show_next: showNext,
+      overlay_next_count: count > 0 ? count : prev.overlay_next_count || 1,
+    }));
+    try {
+      await apiRequest('/api/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          overlay_show_next: showNext,
+          overlay_next_count: count,
+        }),
+      });
+      onNotify(
+        count === 0
+          ? 'Hidden Next Queue on OBS Overlay.'
+          : `OBS Overlay will show next ${count} song(s).`,
+        'success'
+      );
+      onRefresh();
+    } catch (err) {
+      onNotify(err.message, 'error');
+    }
+  };
+
   const toggle = (key) => setForm((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
@@ -213,9 +240,33 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
         </div>
 
         <div className="space-y-3 pt-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-twitch-purple" />
-            <span className="text-xs font-semibold text-white">OBS Overlay Preset</span>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-twitch-purple" />
+              <span className="text-xs font-semibold text-white">OBS Overlay Preset</span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-zinc-400 mr-1">Next Queue Below:</span>
+              {[0, 1, 2, 3, 4].map((count) => {
+                const activeCount = form.overlay_show_next ? Number(form.overlay_next_count ?? 1) : 0;
+                const active = activeCount === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => handleSelectNextCount(count)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border transition ${
+                      active
+                        ? 'border-twitch-purple bg-twitch-purple/20 text-white'
+                        : 'border-zinc-800 bg-zinc-950/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                    }`}
+                  >
+                    {count === 0 ? 'Off' : `${count}`}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {OVERLAY_PRESETS.map((preset) => {

@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   skip_vote_threshold: 3,
   allow_explicit: true,
   overlay_show_next: true,
+  overlay_next_count: 1,
   overlay_preset: 'modern',
   fossabot_enabled: true,
   allowed_provider: 'both',
@@ -30,6 +31,7 @@ function rowToSettings(row) {
     skip_vote_threshold: Number(row.skip_vote_threshold ?? 3),
     allow_explicit: Boolean(row.allow_explicit),
     overlay_show_next: Boolean(row.overlay_show_next),
+    overlay_next_count: Number(row.overlay_next_count ?? 1),
     overlay_preset: row.overlay_preset || 'modern',
     fossabot_enabled: Boolean(row.fossabot_enabled),
     allowed_provider: row.allowed_provider || 'both',
@@ -61,9 +63,9 @@ export async function updateChannelSettings(db, channelId, updates) {
       `INSERT INTO channel_settings (
         channel_id, requests_enabled, channel_points_enabled, auto_refund_on_error,
         max_requests_per_user, user_cooldown_seconds, prevent_duplicates, max_pending_requests,
-        mod_bypass_limits, skip_vote_threshold, allow_explicit, overlay_show_next, overlay_preset,
+        mod_bypass_limits, skip_vote_threshold, allow_explicit, overlay_show_next, overlay_next_count, overlay_preset,
         fossabot_enabled, allowed_provider, last_event_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(channel_id) DO UPDATE SET
         requests_enabled = excluded.requests_enabled,
         channel_points_enabled = excluded.channel_points_enabled,
@@ -76,6 +78,7 @@ export async function updateChannelSettings(db, channelId, updates) {
         skip_vote_threshold = excluded.skip_vote_threshold,
         allow_explicit = excluded.allow_explicit,
         overlay_show_next = excluded.overlay_show_next,
+        overlay_next_count = excluded.overlay_next_count,
         overlay_preset = excluded.overlay_preset,
         fossabot_enabled = excluded.fossabot_enabled,
         allowed_provider = excluded.allowed_provider,
@@ -95,6 +98,7 @@ export async function updateChannelSettings(db, channelId, updates) {
       next.skip_vote_threshold,
       next.allow_explicit ? 1 : 0,
       next.overlay_show_next ? 1 : 0,
+      Math.min(Math.max(0, Number(next.overlay_next_count ?? 1)), 4),
       next.overlay_preset || 'modern',
       next.fossabot_enabled ? 1 : 0,
       next.allowed_provider || 'both',

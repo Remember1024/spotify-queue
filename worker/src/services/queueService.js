@@ -532,7 +532,11 @@ export async function getUnifiedCurrentPlayback(env, channelId) {
   const channel = await getChannelById(env.DB, channelId);
   const pending = await getPendingQueue(env.DB, channelId);
   const settings = await getChannelSettings(env.DB, channelId);
-  const nextRequest = settings.overlay_show_next && pending.length > 0 ? pending[0] : null;
+  const nextCount = settings.overlay_show_next
+    ? Math.min(Math.max(0, Number(settings.overlay_next_count ?? 1)), 4)
+    : 0;
+  const nextQueue = nextCount > 0 ? pending.slice(0, nextCount) : [];
+  const nextRequest = nextQueue[0] || null;
 
   let spotifyPlayback = null;
   let spotifyConnected = false;
@@ -552,6 +556,7 @@ export async function getUnifiedCurrentPlayback(env, channelId) {
       overlayPreset: settings.overlay_preset || 'modern',
       ...spotifyPlayback,
       nextRequest,
+      nextQueue,
       pendingCount: pending.length,
     };
   }
@@ -583,6 +588,7 @@ export async function getUnifiedCurrentPlayback(env, channelId) {
         },
         progressMs: channel.yt_progress_ms || 0,
         nextRequest,
+        nextQueue,
         pendingCount: pending.length,
       };
     }
@@ -594,6 +600,7 @@ export async function getUnifiedCurrentPlayback(env, channelId) {
     overlayPreset: settings.overlay_preset || 'modern',
     ...(spotifyPlayback || { isPlaying: false, device: null, track: null, progressMs: 0 }),
     nextRequest,
+    nextQueue,
     pendingCount: pending.length,
   };
 }

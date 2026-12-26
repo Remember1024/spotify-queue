@@ -496,6 +496,9 @@ export function createWorkerApp() {
     if (body.skip_vote_threshold !== undefined) {
       allowed.skip_vote_threshold = Math.min(Math.max(1, Number.parseInt(body.skip_vote_threshold, 10) || 3), 50);
     }
+    if (body.overlay_next_count !== undefined) {
+      allowed.overlay_next_count = Math.min(Math.max(0, Number.parseInt(body.overlay_next_count, 10) || 0), 4);
+    }
 
     if (['both', 'spotify', 'youtube'].includes(body.allowed_provider)) {
       allowed.allowed_provider = body.allowed_provider;

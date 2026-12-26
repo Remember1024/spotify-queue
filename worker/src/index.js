@@ -634,6 +634,118 @@ export function createWorkerApp() {
     return c.text('Music Commands: !sr <Spotify track link> | !song | !queue | !skip');
   });
 
+  // ---------------- Universal Bot Endpoints (Nightbot, StreamElements, Streamlabs, etc.) ----------------
+  function parseBotViewer(c, channel) {
+    const nbUserHeader = c.req.header('Nightbot-User');
+    if (nbUserHeader) {
+      const params = new URLSearchParams(nbUserHeader);
+      const name = (params.get('name') || '').trim().toLowerCase();
+      const displayName = (params.get('displayName') || name || 'viewer').trim();
+      const level = (params.get('userLevel') || '').toLowerCase();
+      return {
+        userLogin: name || 'viewer',
+        userDisplay: displayName,
+        userId: params.get('providerId') || null,
+        isModerator:
+          name === channel.twitch_login || level === 'owner' || level === 'moderator',
+      };
+    }
+
+    const rawUser = (c.req.query('user') || 'viewer').trim();
+    const cleanLogin = rawUser.replace(/^@/, '').toLowerCase() || 'viewer';
+    return {
+      userLogin: cleanLogin,
+      userDisplay: rawUser.replace(/^@/, '') || 'viewer',
+      userId: null,
+      isModerator: cleanLogin === channel.twitch_login,
+    };
+  }
+
+  app.get('/api/chat/:token/queue', async (c) => {
+    const channel = await getChannelByOverlayToken(c.env.DB, c.req.param('token'));
+    if (!channel) return c.text('Invalid channel token.', 404);
+
+    try {
+      const spotifyQueue = await getChannelSpotifyQueue(c.env, channel.twitch_user_id);
+      if (spotifyQueue.queue.length > 0) {
+        const list = spotifyQueue.queue
+          .slice(0, 4)
+          .map((item, i) => `${i + 1}. "${item.name}" - ${item.artists}`)
+          .join(' | ');
+        const extra = spotifyQueue.queue.length > 4 ? ` (+${spotifyQueue.queue.length - 4} more)` : '';
+        return c.text(`Spotify Queue (${spotifyQueue.queue.length}): ${list}${extra}`);
+      }
+    } catch {
+      // Fallback to D1 pending queue
+    }
+
+    const pending = await getPendingQueue(c.env.DB, channel.twitch_user_id);
+    if (pending.length === 0) return c.text('The song request queue is empty.');
+    const list = pending
+      .slice(0, 3)
+      .map((item, i) => `${i + 1}. "${item.track_name}" (@${item.requester_display})`)
+      .join(' | ');
+    return c.text(`Queue (${pending.length}): ${list}`);
+  });
+
+  app.get('/api/chat/:token/song', async (c) => {
+    const channel = await getChannelByOverlayToken(c.env.DB, c.req.param('token'));
+    if (!channel) return c.text('Invalid channel token.', 404);
+
+    const playback = await getUnifiedCurrentPlayback(c.env, channel.twitch_user_id);
+    if (!playback?.track) return c.text('No track is currently playing.');
+    return c.text(`Now Playing: "${playback.track.name}" by ${playback.track.artists}`);
+  });
+
+  app.get('/api/chat/:token/sr', async (c) => {
+    const channel = await getChannelByOverlayToken(c.env.DB, c.req.param('token'));
+    if (!channel) return c.text('Invalid channel token.', 404);
+
+    const { userLogin, userDisplay, userId, isModerator } = parseBotViewer(c, channel);
+    const q = (c.req.query('q') || '').trim();
+    if (!q) return c.text(`@${userDisplay}, usage: !sr <Spotify/YouTube link or song name>`);
+
+    try {
+      const { track } = await addSongRequest(c.env, channel.twitch_user_id, {
+        urlOrUri: q,
+        requesterLogin: userLogin,
+        requesterDisplay: userDisplay,
+        requesterId: userId,
+        source: 'chat_bot',
+        isModerator,
+      });
+      return c.text(`Added: "${track.name}" by ${track.artists} (@${userDisplay})`);
+    } catch (err) {
+      return c.text(err.message || 'Could not queue track.');
+    }
+  });
+
+  app.get('/api/chat/:token/skip', async (c) => {
+    const channel = await getChannelByOverlayToken(c.env.DB, c.req.param('token'));
+    if (!channel) return c.text('Invalid channel token.', 404);
+
+    const { userLogin, userDisplay } = parseBotViewer(c, channel);
+    try {
+      const res = await castSkipVote(c.env, channel.twitch_user_id, {
+        voterLogin: userLogin,
+        voterDisplay: userDisplay,
+      });
+      return c.text(
+        res.skipped
+          ? `Skip vote passed (${res.votes}/${res.threshold})! Skipping "${res.track.name}".`
+          : `Skip vote (${res.votes}/${res.threshold}) for "${res.track.name}".`
+      );
+    } catch (err) {
+      return c.text(err.message || 'Unable to vote skip.');
+    }
+  });
+
+  app.get('/api/chat/:token/help', async (c) => {
+    const channel = await getChannelByOverlayToken(c.env.DB, c.req.param('token'));
+    if (!channel) return c.text('Invalid channel token.', 404);
+    return c.text('Music Commands: !sr <link or song name> | !song | !queue | !skip');
+  });
+
   // Serve React SPA static assets on Cloudflare Workers
   app.all('*', async (c) => {
     if (c.env.ASSETS) {

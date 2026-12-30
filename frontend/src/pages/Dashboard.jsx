@@ -185,13 +185,26 @@ export default function Dashboard() {
                 </a>
               </>
             )}
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 hover:bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Logout
-            </button>
+            <div className="flex items-center gap-3 pl-2 ml-1 border-l border-zinc-800">
+              <img
+                src={
+                  auth.channel?.avatarUrl ||
+                  'https://static-cdn.jtvnw.net/user-default-pictures-uv/75305d54-c7cc-40d1-bbbb-6a3f15440b54-profile_image-70x70.png'
+                }
+                alt={auth.channel?.displayName || 'Twitch Avatar'}
+                className="h-9 w-9 rounded-full object-cover border-2 border-twitch-purple shrink-0"
+              />
+              <div className="hidden sm:block leading-tight">
+                <p className="text-xs font-bold text-white">{auth.channel?.displayName}</p>
+                <p className="text-[11px] text-zinc-400">@{auth.channel?.login}</p>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-white transition"
+              >
+                Log out
+              </button>
+            </div>
           </div>
         </div>
 

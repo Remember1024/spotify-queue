@@ -15,7 +15,8 @@
     "dev:worker": "npm --workspace=worker run dev",
     "dev:frontend": "npm --workspace=frontend run dev",
     "build": "npm --workspace=frontend run build",
-    "deploy": "npm run build && npm --workspace=worker run deploy && node scripts/notify-discord.mjs",
+    "deploy": "npm run build && npm --workspace=worker run deploy",
+    "notify:discord": "node scripts/notify-discord.mjs",
     "test": "npm --workspace=worker test && npm --workspace=backend test"
   },
   "devDependencies": {

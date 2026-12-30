@@ -22,7 +22,28 @@ function hexToRgba(hex, alpha = 1) {
   return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
 }
 
-function playChime(settings) {
+const MICROSOFT_FONTS = new Set([
+  'Segoe UI', 'Segoe UI Variable', 'Segoe Print', 'Segoe Script', 'Tahoma', 'Leelawadee UI',
+  'Cordia New', 'Angsana New', 'Browallia New', 'DilleniaUPC', 'EucrosiaUPC', 'FreesiaUPC',
+  'IrisUPC', 'JasmineUPC', 'KodchiangUPC', 'LilyUPC', 'Consolas', 'Cascadia Code',
+  'Courier New', 'Lucida Console', 'Calibri', 'Cambria', 'Candara', 'Corbel', 'Verdana',
+  'Trebuchet MS', 'Arial', 'Impact', 'Georgia', 'Times New Roman', 'Palatino Linotype',
+  'Century Gothic', 'Franklin Gothic Medium', 'Comic Sans MS',
+]);
+const loadedFonts = new Set();
+
+export function ensureGoogleFontLoaded(fontName) {
+  const clean = (fontName || '').trim();
+  if (!clean || MICROSOFT_FONTS.has(clean) || loadedFonts.has(clean)) return;
+  loadedFonts.add(clean);
+  const familyParam = encodeURIComponent(clean).replace(/%20/g, '+');
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?family=${familyParam}:wght@300;400;500;600;700;800&display=swap`;
+  document.head.appendChild(link);
+}
+
+export function playFirstRedeemerChime(settings) {
   const vol = Math.min(1, Math.max(0, Number(settings?.soundVolume ?? 0.7)));
   if (settings?.customSoundData) {
     try {
@@ -52,6 +73,7 @@ function playChime(settings) {
 
 export function FirstRedeemerCard({ settings, redemption, isPreview = false }) {
   const s = settings || {};
+  ensureGoogleFontLoaded(s.fontFamily);
   const theme = FR_THEME_PRESETS[s.cardTheme || 'purple'] || FR_THEME_PRESETS.purple;
   const bgColor = s.cardBgColor || theme.bg;
   const bgOpacity = s.cardBgOpacity !== undefined ? Number(s.cardBgOpacity) : theme.opacity;
@@ -82,8 +104,13 @@ export function FirstRedeemerCard({ settings, redemption, isPreview = false }) {
 
   const prefix = s.rewardPrefix !== undefined && s.rewardPrefix !== null ? s.rewardPrefix : '#';
 
+  const fontCss = /\s/.test(s.fontFamily || 'Kanit')
+    ? `"${(s.fontFamily || 'Kanit').replace(/"/g, '')}"`
+    : s.fontFamily || 'Kanit';
+
   const styleVars = {
-    '--fr-font': /\s/.test(s.fontFamily || 'Kanit') ? `"${s.fontFamily}"` : s.fontFamily || 'Kanit',
+    fontFamily: `${fontCss}, sans-serif`,
+    '--fr-font': fontCss,
     '--fr-scale': isPreview ? Math.min(1, Number(s.fontSizeScale || 1)) : Number(s.fontSizeScale || 1),
     '--fr-at-color': atColor,
     '--fr-at-glow': isBloomEnabled ? `${atColor}66` : 'transparent',
@@ -115,6 +142,7 @@ export function FirstRedeemerCard({ settings, redemption, isPreview = false }) {
       style={styleVars}
       className={[
         'fr-redeem-card',
+        isPreview ? 'is-preview' : '',
         !isBorderEnabled ? 'no-border' : '',
         bgOpacity === 0 ? 'transparent-bg' : '',
         isTextBorder ? 'has-text-border' : '',
@@ -185,7 +213,7 @@ export default function FirstRedeemerOverlay() {
         const latest = res?.session?.latestRedemption || null;
         if (latest?.id && latest.id !== lastIdRef.current) {
           if (lastIdRef.current !== null && res?.user?.soundEnabled) {
-            playChime(res.user);
+            playFirstRedeemerChime(res.user);
           }
           lastIdRef.current = latest.id;
         } else if (!latest) {

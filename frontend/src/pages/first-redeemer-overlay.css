@@ -34,6 +34,18 @@
   white-space: nowrap;
 }
 
+.fr-redeem-card.is-preview {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.fr-redeem-card.is-preview .fr-card-content-row {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  font-size: calc(1.15rem * var(--fr-scale, 1));
+}
+
 .fr-redeem-card.no-border {
   border-color: transparent !important;
   border-width: 0 !important;

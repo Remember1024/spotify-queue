@@ -4,7 +4,7 @@
   left: 24px;
   right: 24px;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   pointer-events: none;
 }
 
@@ -17,7 +17,7 @@
   text-align: center;
   font-family: var(--fr-font, 'Kanit'), -apple-system, sans-serif;
   transform: scale(var(--fr-scale, 1));
-  transform-origin: top center;
+  transform-origin: top left;
   background: var(--fr-card-bg, linear-gradient(135deg, rgba(28, 16, 48, 0.94) 0%, rgba(18, 10, 32, 0.98) 100%));
   border: 1px solid var(--fr-card-border, rgba(196, 181, 253, 0.28));
   border-radius: var(--fr-card-radius, 16px);
@@ -37,6 +37,7 @@
 .fr-redeem-card.is-preview {
   max-width: 100%;
   white-space: normal;
+  transform-origin: center;
 }
 
 .fr-redeem-card.is-preview .fr-card-content-row {

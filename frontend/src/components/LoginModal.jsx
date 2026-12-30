@@ -14,7 +14,7 @@ export default function LoginModal({ authError }) {
             <Music2 className="h-6 w-6 text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Twitch Spotify Queue</h1>
+            <h1 className="text-xl font-bold text-white">1st Redeemer &amp; Spotify Auto Queue</h1>
             <p className="text-xs text-zinc-400">
               Channel Points &amp; Chat Song Requests
             </p>
@@ -58,6 +58,15 @@ export default function LoginModal({ authError }) {
           <span>
             Discord: <span className="text-zinc-200 font-medium">_flos01</span>
           </span>
+          <span className="text-zinc-600">•</span>
+          <a
+            href="https://discord.com/invite/5C2QyGH8MV"
+            target="_blank"
+            rel="noreferrer"
+            className="text-indigo-400 hover:text-indigo-300 font-medium transition"
+          >
+            Discord Server
+          </a>
         </div>
       </div>
     </div>

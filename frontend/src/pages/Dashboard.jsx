@@ -155,7 +155,7 @@ export default function Dashboard() {
             </div>
             <div>
               <h1 className="text-base font-bold text-white leading-tight">
-                Twitch Spotify Queue
+                1st Redeemer &amp; Spotify Auto Queue
               </h1>
               <p className="text-[11px] text-zinc-400">
                 Channel: <span className="text-twitch-purple font-medium">@{auth.channel?.displayName}</span>
@@ -284,6 +284,15 @@ export default function Dashboard() {
         <span>
           Discord: <span className="text-zinc-300 font-medium">_flos01</span>
         </span>
+        <span className="text-zinc-700">•</span>
+        <a
+          href="https://discord.com/invite/5C2QyGH8MV"
+          target="_blank"
+          rel="noreferrer"
+          className="text-indigo-400 hover:text-indigo-300 font-medium transition"
+        >
+          Discord Server
+        </a>
       </footer>
 
       {toast && (

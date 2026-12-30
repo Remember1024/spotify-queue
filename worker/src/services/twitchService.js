@@ -309,3 +309,44 @@ export async function deleteEventSubSubscription(env, subscriptionId) {
   }
 }
 
+export async function subscribeFirstRedeemerEventSub(env, channelId) {
+  const appToken = await getTwitchAppAccessToken(env);
+  const callbackUrl = `${env.APP_BASE_URL}/api/twitch/eventsub`;
+
+  const types = [
+    'channel.channel_points_custom_reward_redemption.add',
+    'stream.online',
+    'stream.offline',
+  ];
+
+  const results = [];
+  for (const type of types) {
+    const res = await fetch(`${TWITCH_HELIX_BASE}/eventsub/subscriptions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${appToken}`,
+        'Client-Id': env.TWITCH_CLIENT_ID,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        type,
+        version: '1',
+        condition: { broadcaster_user_id: channelId },
+        transport: {
+          method: 'webhook',
+          callback: callbackUrl,
+          secret: env.TWITCH_EVENTSUB_SECRET,
+        },
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    results.push({
+      type,
+      ok: res.ok || res.status === 409,
+      status: res.status,
+      error: res.ok || res.status === 409 ? null : data.message || 'Subscription failed',
+    });
+  }
+  return results;
+}
+

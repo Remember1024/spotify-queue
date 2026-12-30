@@ -21,6 +21,7 @@ import {
   getTwitchAuthUrl,
   listCustomRewards,
   subscribeChannelPointsEventSub,
+  subscribeFirstRedeemerEventSub,
   upsertChannelFromTwitchLogin,
 } from './services/twitchService.js';
 import {
@@ -48,6 +49,17 @@ import {
   syncPlaybackWithQueue,
   updateYouTubePlaybackState,
 } from './services/queueService.js';
+import {
+  getFirstRedeemerOverlayDataByToken,
+  getFirstRedeemerSession,
+  getFirstRedeemerSettings,
+  handleFirstRedeemerRedemption,
+  handleStreamOffline,
+  handleStreamOnline,
+  resetFirstRedeemerOverlay,
+  setLatestFirstRedemption,
+  updateFirstRedeemerSettings,
+} from './services/firstRedeemerService.js';
 
 const SESSION_COOKIE = 'tsq_session';
 const OAUTH_STATE_COOKIE = 'tsq_oauth_state';
@@ -196,15 +208,33 @@ export function createWorkerApp() {
       return c.body(null, 204);
     }
 
-    if (
-      messageType === 'notification' &&
-      payload?.subscription?.type === 'channel.channel_points_custom_reward_redemption.add'
-    ) {
-      const work = handleChannelPointRedemption(c.env, payload.event);
-      if (c.executionCtx?.waitUntil) {
-        c.executionCtx.waitUntil(work);
-      } else {
-        await work;
+    if (messageType === 'notification') {
+      const subType = payload?.subscription?.type;
+      const event = payload?.event;
+      const broadcasterId = event?.broadcaster_user_id;
+
+      if (subType === 'channel.channel_points_custom_reward_redemption.add' && event) {
+        const work = (async () => {
+          const channel = broadcasterId ? await getChannelById(c.env.DB, broadcasterId) : null;
+          if (channel?.reward_id && event.reward?.id === channel.reward_id) {
+            await handleChannelPointRedemption(c.env, event);
+          } else {
+            await handleFirstRedeemerRedemption(c.env.DB, event);
+          }
+        })();
+        if (c.executionCtx?.waitUntil) {
+          c.executionCtx.waitUntil(work);
+        } else {
+          await work;
+        }
+      } else if (subType === 'stream.online' && broadcasterId) {
+        const work = handleStreamOnline(c.env.DB, broadcasterId);
+        if (c.executionCtx?.waitUntil) c.executionCtx.waitUntil(work);
+        else await work;
+      } else if (subType === 'stream.offline' && broadcasterId) {
+        const work = handleStreamOffline(c.env.DB, broadcasterId);
+        if (c.executionCtx?.waitUntil) c.executionCtx.waitUntil(work);
+        else await work;
       }
     }
 
@@ -368,6 +398,69 @@ export function createWorkerApp() {
     } catch (err) {
       return c.json({ error: err.message }, err.status || 400);
     }
+  });
+
+  // ---------------- First Redeemer Overlay & Settings ----------------
+  app.get('/api/first-redeemer', requireAuth, async (c) => {
+    const { channelId } = c.get('session');
+    const [settings, session] = await Promise.all([
+      getFirstRedeemerSettings(c.env.DB, channelId),
+      getFirstRedeemerSession(c.env.DB, channelId),
+    ]);
+    return c.json({ settings, session });
+  });
+
+  app.put('/api/first-redeemer/settings', requireAuth, async (c) => {
+    const { channelId } = c.get('session');
+    const body = await c.req.json().catch(() => ({}));
+    if (body.customSoundData && (!String(body.customSoundData).startsWith('data:audio/') || body.customSoundData.length > 750000)) {
+      return c.json({ error: 'Sound file must be audio and under 500KB.' }, 400);
+    }
+    const settings = await updateFirstRedeemerSettings(c.env.DB, channelId, body);
+    return c.json({ settings });
+  });
+
+  app.post('/api/first-redeemer/subscribe', requireAuth, async (c) => {
+    const { channelId } = c.get('session');
+    try {
+      const results = await subscribeFirstRedeemerEventSub(c.env, channelId);
+      const allOk = results.every((r) => r.ok);
+      await updateFirstRedeemerSettings(c.env.DB, channelId, { eventsubActive: allOk });
+      return c.json({ ok: allOk, results });
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
+  });
+
+  app.post('/api/first-redeemer/test', requireAuth, async (c) => {
+    const { channelId } = c.get('session');
+    const { userName, displayName, rewardTitle } = await c.req.json().catch(() => ({}));
+    const settings = await getFirstRedeemerSettings(c.env.DB, channelId);
+    const finalTitle =
+      rewardTitle || (settings.whitelistWords?.length > 0 ? settings.whitelistWords[0] : 'คนแรกเลยล่ะ');
+
+    const redemption = await setLatestFirstRedemption(c.env.DB, channelId, {
+      id: `test_${Date.now()}`,
+      rewardId: `test_reward_${Date.now()}`,
+      rewardTitle: finalTitle,
+      userId: '999999999',
+      userName: userName || 'Viewer99',
+      displayName: displayName || userName || 'Viewer99',
+      isTest: true,
+    });
+    return c.json({ ok: true, redemption });
+  });
+
+  app.post('/api/first-redeemer/reset', requireAuth, async (c) => {
+    const { channelId } = c.get('session');
+    await resetFirstRedeemerOverlay(c.env.DB, channelId);
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/first-redeemer/overlay/:token', async (c) => {
+    const data = await getFirstRedeemerOverlayDataByToken(c.env.DB, c.req.param('token'));
+    if (!data) return c.json({ error: 'Invalid overlay token' }, 404);
+    return c.json(data);
   });
 
   // ---------------- Public Per-Channel OBS Overlay ----------------

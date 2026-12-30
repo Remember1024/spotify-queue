@@ -1,0 +1,160 @@
+.fr-overlay-container {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.fr-redeem-card {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--fr-font, 'Kanit'), -apple-system, sans-serif;
+  transform: scale(var(--fr-scale, 1));
+  transform-origin: top center;
+  background: var(--fr-card-bg, linear-gradient(135deg, rgba(28, 16, 48, 0.94) 0%, rgba(18, 10, 32, 0.98) 100%));
+  border: 1px solid var(--fr-card-border, rgba(196, 181, 253, 0.28));
+  border-radius: var(--fr-card-radius, 16px);
+  box-shadow:
+    var(--fr-card-shadow, 0 10px 30px -5px rgba(0, 0, 0, 0.6)),
+    var(--fr-card-glow-shadow, 0 0 25px -2px var(--fr-card-glow, rgba(167, 139, 250, 0.28))),
+    var(--fr-card-inset, inset 0 1px 0 rgba(255, 255, 255, 0.15));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 10px 24px;
+  color: #ffffff;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.fr-redeem-card.no-border {
+  border-color: transparent !important;
+  border-width: 0 !important;
+}
+
+.fr-redeem-card.transparent-bg {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.fr-redeem-card.has-border-text {
+  padding: 18px 30px;
+}
+
+.fr-border-text-frame {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.fr-redeem-card.has-border-text .fr-border-text-frame {
+  display: block;
+}
+
+.fr-border-text-edge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: calc(0.56rem * var(--fr-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: var(--fr-border-text-color, rgba(196, 181, 253, 0.85));
+  opacity: 0.85;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.fr-redeem-card.has-border-text-bloom .fr-border-text-edge {
+  opacity: 0.96;
+  text-shadow:
+    0 0 6px var(--fr-border-text-color, rgba(196, 181, 253, 0.85)),
+    0 0 14px var(--fr-border-text-color, rgba(196, 181, 253, 0.65));
+}
+
+.fr-border-top { top: 4px; left: 14px; right: 14px; }
+.fr-border-bottom { bottom: 4px; left: 14px; right: 14px; }
+.fr-border-left { top: 14px; bottom: 14px; left: 4px; writing-mode: vertical-rl; transform: rotate(180deg); }
+.fr-border-right { top: 14px; bottom: 14px; right: 4px; writing-mode: vertical-rl; }
+
+.fr-card-glow {
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle, var(--fr-card-glow-ambient, rgba(168, 85, 247, 0.35)) 0%, rgba(168, 85, 247, 0) 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(10px);
+}
+
+.fr-card-content-row {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: calc(1.4rem * var(--fr-scale, 1));
+  line-height: 1.25;
+}
+
+.fr-prefix-at {
+  font-weight: 700;
+  color: var(--fr-at-color, #fbbf24);
+  margin-right: 1px;
+  font-size: 1.05em;
+  text-shadow: 0 0 8px var(--fr-at-glow, rgba(251, 191, 36, 0.4));
+}
+
+.fr-viewer-name {
+  font-weight: 700;
+  color: var(--fr-viewer-color, #ffffff);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.fr-prefix-hash {
+  font-weight: 700;
+  color: var(--fr-hash-color, #c4b5fd);
+  margin-right: 2px;
+  font-size: 1.05em;
+  text-shadow: 0 0 8px var(--fr-hash-glow, rgba(168, 85, 247, 0.4));
+}
+
+.fr-reward-title {
+  font-weight: 600;
+  color: var(--fr-reward-color, #ffffff);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.fr-redeem-card.has-text-border .fr-viewer-name,
+.fr-redeem-card.has-text-border .fr-reward-title,
+.fr-redeem-card.has-text-border .fr-prefix-at,
+.fr-redeem-card.has-text-border .fr-prefix-hash {
+  -webkit-text-stroke: var(--fr-text-border-width, 2px) var(--fr-text-border-color, #000000);
+  paint-order: stroke fill;
+}
+
+.fr-redeem-card.pulse {
+  animation: fr-pulse 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fr-pulse {
+  0% { transform: scale(calc(var(--fr-scale, 1) * 0.96)); }
+  40% { transform: scale(calc(var(--fr-scale, 1) * 1.03)); }
+  100% { transform: scale(var(--fr-scale, 1)); }
+}
+

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   Copy,
+  Crown,
   ExternalLink,
   LayoutDashboard,
   ListMusic,
@@ -15,10 +16,12 @@ import OverviewTab from '../components/OverviewTab.jsx';
 import QueueTab from '../components/QueueTab.jsx';
 import SettingsTab from '../components/SettingsTab.jsx';
 import StatusTab from '../components/StatusTab.jsx';
+import FirstRedeemerTab from '../components/FirstRedeemerTab.jsx';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'queue', label: 'Queue & History', icon: ListMusic },
+  { id: 'first-redeemer', label: '1st Redeemer', icon: Crown },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'status', label: 'System Status', icon: Activity },
 ];
@@ -235,6 +238,9 @@ export default function Dashboard() {
         )}
         {activeTab === 'queue' && (
           <QueueTab queue={queue} history={history} onRefresh={fetchAll} onNotify={notify} />
+        )}
+        {activeTab === 'first-redeemer' && (
+          <FirstRedeemerTab channel={auth.channel} onNotify={notify} />
         )}
         {activeTab === 'settings' && (
           <SettingsTab

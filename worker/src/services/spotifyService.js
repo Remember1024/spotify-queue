@@ -265,6 +265,15 @@ export async function disconnectChannelSpotify(env, channelId) {
 }
 
 async function spotifyFetch(env, channelId, endpoint, options = {}, retried = false) {
+  const channel = await env.DB.prepare('SELECT spotify_rate_limit_until FROM channels WHERE twitch_user_id = ?')
+    .bind(channelId)
+    .first();
+
+  if (channel?.spotify_rate_limit_until && Date.now() < channel.spotify_rate_limit_until) {
+    const waitSec = Math.ceil((channel.spotify_rate_limit_until - Date.now()) / 1000);
+    throw new SpotifyApiError(`Spotify rate limit active. Retry in ${waitSec}s.`, 429, 'RATE_LIMITED');
+  }
+
   const token = await getValidSpotifyToken(env, channelId);
   const res = await fetch(`${SPOTIFY_API_BASE}${endpoint}`, {
     ...options,
@@ -281,7 +290,11 @@ async function spotifyFetch(env, channelId, endpoint, options = {}, retried = fa
   }
 
   if (res.status === 429) {
-    const retryAfter = Number.parseInt(res.headers.get('retry-after') || '5', 10);
+    const retryAfter = Number.parseInt(res.headers.get('retry-after') || '30', 10);
+    const backoffUntil = Date.now() + Math.max(5, retryAfter) * 1000;
+    await env.DB.prepare('UPDATE channels SET spotify_rate_limit_until = ? WHERE twitch_user_id = ?')
+      .bind(backoffUntil, channelId)
+      .run();
     throw new SpotifyApiError(`Spotify rate limit exceeded. Retry in ${retryAfter}s.`, 429, 'RATE_LIMITED');
   }
 
@@ -318,9 +331,41 @@ export async function getChannelDevices(env, channelId) {
 }
 
 export async function getChannelCurrentPlayback(env, channelId) {
+  // Return 8-second D1 cache to prevent duplicate Spotify API calls across Dashboard + OBS sources
+  const cachedRow = await env.DB.prepare(
+    'SELECT spotify_playback_cache, spotify_playback_cached_at FROM channels WHERE twitch_user_id = ?'
+  )
+    .bind(channelId)
+    .first();
+
+  if (
+    cachedRow?.spotify_playback_cache &&
+    cachedRow?.spotify_playback_cached_at &&
+    Date.now() - cachedRow.spotify_playback_cached_at < 8000
+  ) {
+    try {
+      const parsed = JSON.parse(cachedRow.spotify_playback_cache);
+      if (parsed.isPlaying && parsed.timestamp) {
+        parsed.progressMs = Math.min(
+          parsed.track?.durationMs || parsed.progressMs,
+          (parsed.progressMs || 0) + (Date.now() - parsed.timestamp)
+        );
+      }
+      return parsed;
+    } catch {
+      // ignore invalid cache
+    }
+  }
+
   const data = await spotifyFetch(env, channelId, '/me/player');
   if (!data) {
-    return { isPlaying: false, device: null, track: null, progressMs: 0 };
+    const empty = { isPlaying: false, device: null, track: null, progressMs: 0, timestamp: Date.now() };
+    await env.DB.prepare(
+      'UPDATE channels SET spotify_playback_cache = ?, spotify_playback_cached_at = ? WHERE twitch_user_id = ?'
+    )
+      .bind(JSON.stringify(empty), Date.now(), channelId)
+      .run();
+    return empty;
   }
 
   const item = data.item;
@@ -338,7 +383,7 @@ export async function getChannelCurrentPlayback(env, channelId) {
         }
       : null;
 
-  return {
+  const result = {
     isPlaying: Boolean(data.is_playing),
     device: data.device
       ? {
@@ -353,6 +398,14 @@ export async function getChannelCurrentPlayback(env, channelId) {
     progressMs: data.progress_ms || 0,
     timestamp: Date.now(),
   };
+
+  await env.DB.prepare(
+    'UPDATE channels SET spotify_playback_cache = ?, spotify_playback_cached_at = ? WHERE twitch_user_id = ?'
+  )
+    .bind(JSON.stringify(result), Date.now(), channelId)
+    .run();
+
+  return result;
 }
 
 export async function getSpotifyTrack(env, channelId, trackId) {

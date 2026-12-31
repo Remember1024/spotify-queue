@@ -33,7 +33,7 @@ export default function Overlay() {
     };
 
     fetchOverlay();
-    const poll = setInterval(fetchOverlay, 4000);
+    const poll = setInterval(fetchOverlay, 8000);
     return () => {
       cancelled = true;
       clearInterval(poll);

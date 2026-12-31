@@ -114,7 +114,7 @@ export default function Dashboard() {
     const timer = setInterval(() => {
       tick += 1;
       fetchAll(tick % 4 === 0);
-    }, 5000);
+    }, 10000);
     return () => clearInterval(timer);
   }, [auth.authenticated, fetchAll]);
 

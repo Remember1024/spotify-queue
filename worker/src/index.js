@@ -327,7 +327,7 @@ export function createWorkerApp() {
 
     if (clear) {
       await c.env.DB.prepare(
-        'UPDATE channels SET custom_spotify_client_id = NULL, custom_spotify_client_secret_enc = NULL, updated_at = ? WHERE twitch_user_id = ?'
+        'UPDATE channels SET custom_spotify_client_id = NULL, custom_spotify_client_secret_enc = NULL, spotify_rate_limit_until = NULL, spotify_playback_cache = NULL, spotify_playback_cached_at = NULL, updated_at = ? WHERE twitch_user_id = ?'
       )
         .bind(Date.now(), channelId)
         .run();
@@ -343,7 +343,7 @@ export function createWorkerApp() {
 
     const secretEnc = await encryptText(cleanSecret, c.env.SESSION_SECRET);
     await c.env.DB.prepare(
-      'UPDATE channels SET custom_spotify_client_id = ?, custom_spotify_client_secret_enc = ?, updated_at = ? WHERE twitch_user_id = ?'
+      'UPDATE channels SET custom_spotify_client_id = ?, custom_spotify_client_secret_enc = ?, spotify_rate_limit_until = NULL, spotify_playback_cache = NULL, spotify_playback_cached_at = NULL, updated_at = ? WHERE twitch_user_id = ?'
     )
       .bind(cleanId, secretEnc, Date.now(), channelId)
       .run();

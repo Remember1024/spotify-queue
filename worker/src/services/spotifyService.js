@@ -204,6 +204,13 @@ export async function exchangeSpotifyCodeForChannel(env, channelId, code) {
     userId: profile.id || null,
     displayName: profile.display_name || profile.id || null,
   });
+
+  // Clear any previous rate-limit backoff / stale cache on fresh OAuth connect
+  await env.DB.prepare(
+    'UPDATE channels SET spotify_rate_limit_until = NULL, spotify_playback_cache = NULL, spotify_playback_cached_at = NULL WHERE twitch_user_id = ?'
+  )
+    .bind(channelId)
+    .run();
 }
 
 export async function refreshChannelSpotifyToken(env, channelId) {

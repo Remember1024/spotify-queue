@@ -17,6 +17,7 @@ import QueueTab from '../components/QueueTab.jsx';
 import SettingsTab from '../components/SettingsTab.jsx';
 import StatusTab from '../components/StatusTab.jsx';
 import FirstRedeemerTab from '../components/FirstRedeemerTab.jsx';
+import HelpGuideWidget from '../components/HelpGuideWidget.jsx';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -296,7 +297,7 @@ export default function Dashboard() {
       </footer>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-xs font-medium text-white shadow-2xl">
+        <div className="fixed bottom-20 right-5 z-50 max-w-sm rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-xs font-medium text-white shadow-2xl">
           <span
             className={
               toast.type === 'error'
@@ -310,6 +311,7 @@ export default function Dashboard() {
           </span>
         </div>
       )}
+      <HelpGuideWidget />
     </div>
   );
 }

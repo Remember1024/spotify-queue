@@ -53,6 +53,7 @@ import {
   getFirstRedeemerOverlayDataByToken,
   getFirstRedeemerSession,
   getFirstRedeemerSettings,
+  getFirstRedeemerStats,
   handleFirstRedeemerRedemption,
   handleStreamOffline,
   handleStreamOnline,
@@ -444,8 +445,8 @@ export function createWorkerApp() {
       rewardId: `test_reward_${Date.now()}`,
       rewardTitle: finalTitle,
       userId: '999999999',
-      userName: userName || 'Viewer99',
-      displayName: displayName || userName || 'Viewer99',
+      userName: userName || 'itsmeflos01',
+      displayName: displayName || userName || 'itsmeflos01',
       isTest: true,
     });
     return c.json({ ok: true, redemption });
@@ -455,6 +456,12 @@ export function createWorkerApp() {
     const { channelId } = c.get('session');
     await resetFirstRedeemerOverlay(c.env.DB, channelId);
     return c.json({ ok: true });
+  });
+
+  app.get('/api/first-redeemer/stats', requireAuth, async (c) => {
+    const { channelId } = c.get('session');
+    const stats = await getFirstRedeemerStats(c.env.DB, channelId);
+    return c.json(stats);
   });
 
   app.get('/api/first-redeemer/overlay/:token', async (c) => {

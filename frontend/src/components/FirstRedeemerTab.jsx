@@ -73,6 +73,7 @@ const INITIAL_FONT_CATALOG = [
 export default function FirstRedeemerTab({ channel, onNotify }) {
   const [settings, setSettings] = useState(null);
   const [session, setSession] = useState(null);
+  const [stats, setStats] = useState({ leaderboard: [], recentLogs: [] });
   const [rewards, setRewards] = useState([]);
   const [activeSubTab, setActiveSubTab] = useState('text');
   const [backdrop, setBackdrop] = useState('dark');
@@ -91,13 +92,15 @@ export default function FirstRedeemerTab({ channel, onNotify }) {
 
   const loadData = async () => {
     try {
-      const [frRes, rwRes] = await Promise.all([
+      const [frRes, rwRes, statsRes] = await Promise.all([
         apiRequest('/api/first-redeemer'),
         apiRequest('/api/twitch/rewards').catch(() => ({ rewards: [] })),
+        apiRequest('/api/first-redeemer/stats').catch(() => ({ leaderboard: [], recentLogs: [] })),
       ]);
       setSettings(frRes.settings);
       setSession(frRes.session);
       setRewards(rwRes.rewards || []);
+      setStats(statsRes);
       if (frRes.settings?.fontFamily) {
         ensureGoogleFontLoaded(frRes.settings.fontFamily);
       }
@@ -932,6 +935,62 @@ export default function FirstRedeemerTab({ channel, onNotify }) {
               : 'บันทึกอัตโนมัติทุกครั้งที่ปรับแต่ง ✓'}
           </div>
         </aside>
+      </div>
+
+      {/* First Redeemer Leaderboard & Logs */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 space-y-4">
+        <div>
+          <h3 className="text-sm font-semibold text-white">สถิติผู้แลกแต้มคนแรก (First Redeemer Log)</h3>
+          <p className="text-xs text-zinc-400">
+            นับเฉพาะการแลกแต้มจริงในแต่ละไลฟ์ (ไม่นับการกดส่งทดสอบแต้ม)
+          </p>
+        </div>
+
+        {stats.leaderboard.length === 0 ? (
+          <p className="text-xs text-zinc-500 py-4 text-center">
+            ยังไม่มีบันทึกผู้แลกแต้มคนแรก
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-zinc-800 text-xs font-semibold text-zinc-300">
+                อันดับคนแรกบ่อยที่สุด
+              </div>
+              <div className="divide-y divide-zinc-800/70 max-h-60 overflow-y-auto">
+                {stats.leaderboard.map((row, idx) => (
+                  <div key={row.user_login} className="flex items-center justify-between px-4 py-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-zinc-500 font-mono w-4">{idx + 1}.</span>
+                      <span className="text-white font-medium truncate">@{row.display_name}</span>
+                    </div>
+                    <span className="rounded-full bg-twitch-purple/20 text-twitch-purple px-2 py-0.5 text-[11px] font-bold shrink-0">
+                      {row.redeem_count} ครั้ง
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-zinc-800 text-xs font-semibold text-zinc-300">
+                ประวัติล่าสุด
+              </div>
+              <div className="divide-y divide-zinc-800/70 max-h-60 overflow-y-auto">
+                {stats.recentLogs.map((log) => (
+                  <div key={log.id} className="flex items-center justify-between gap-2 px-4 py-2 text-xs">
+                    <div className="min-w-0">
+                      <span className="text-white font-medium">@{log.display_name}</span>
+                      <span className="text-zinc-500 ml-1.5 truncate">({log.reward_title})</span>
+                    </div>
+                    <span className="text-[11px] text-zinc-500 shrink-0">
+                      {new Date(log.redeemed_at).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

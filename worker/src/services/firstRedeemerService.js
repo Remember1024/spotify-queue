@@ -321,7 +321,56 @@ export async function handleFirstRedeemerRedemption(db, event) {
     isTest: false,
   });
 
+  // Record user log for First Redeemer counts & leaderboard
+  await db
+    .prepare(
+      `INSERT INTO first_redeemer_logs (
+        channel_id, user_id, user_login, display_name, reward_id, reward_title, session_id, redeemed_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      channelId,
+      String(event.user_id || ''),
+      String(event.user_login || '').toLowerCase(),
+      String(event.user_name || event.user_login || 'Viewer'),
+      String(event.reward?.id || ''),
+      rewardTitle,
+      session.sessionId || null,
+      Date.now()
+    )
+    .run();
+
   return { ok: true, redemption: formatted };
+}
+
+export async function getFirstRedeemerStats(db, channelId) {
+  const leaderboardRes = await db
+    .prepare(
+      `SELECT user_login, MAX(display_name) AS display_name, COUNT(*) AS redeem_count, MAX(redeemed_at) AS last_redeemed_at
+       FROM first_redeemer_logs
+       WHERE channel_id = ?
+       GROUP BY user_login
+       ORDER BY redeem_count DESC, last_redeemed_at DESC
+       LIMIT 25`
+    )
+    .bind(channelId)
+    .all();
+
+  const recentRes = await db
+    .prepare(
+      `SELECT id, user_login, display_name, reward_title, redeemed_at
+       FROM first_redeemer_logs
+       WHERE channel_id = ?
+       ORDER BY id DESC
+       LIMIT 30`
+    )
+    .bind(channelId)
+    .all();
+
+  return {
+    leaderboard: leaderboardRes.results || [],
+    recentLogs: recentRes.results || [],
+  };
 }
 
 export async function handleStreamOnline(db, channelId) {

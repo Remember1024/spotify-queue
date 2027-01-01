@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Save, ShieldBan, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { Copy, Eye, EyeOff, Save, ShieldBan, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { apiRequest } from '../utils/api.js';
 
 const OVERLAY_PRESETS = [
@@ -18,6 +18,8 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
   const [ruleNote, setRuleNote] = useState('');
   const [customClientId, setCustomClientId] = useState('');
   const [customClientSecret, setCustomClientSecret] = useState('');
+  const [showSecret, setShowSecret] = useState(false);
+  const [copiedRedirect, setCopiedRedirect] = useState(false);
   const [savingSpotifyApp, setSavingSpotifyApp] = useState(false);
 
   useEffect(() => {
@@ -79,17 +81,22 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
 
   const handleSaveCustomSpotifyApp = async (e) => {
     e.preventDefault();
+    if (!customClientId.trim() || !customClientSecret.trim()) {
+      onNotify('Please enter both Spotify Client ID and Client Secret.', 'error');
+      return;
+    }
     setSavingSpotifyApp(true);
     try {
       await apiRequest('/api/spotify/custom-app', {
         method: 'PUT',
-        body: JSON.stringify({ clientId: customClientId, clientSecret: customClientSecret }),
+        body: JSON.stringify({ clientId: customClientId.trim(), clientSecret: customClientSecret.trim() }),
       });
       setCustomClientSecret('');
+      setShowSecret(false);
       onNotify('Saved custom Spotify App! Please click Connect Spotify in Overview.', 'success');
       onRefresh();
     } catch (err) {
-      onNotify(err.message, 'error');
+      onNotify(err.message || 'Failed to save custom Spotify credentials.', 'error');
     } finally {
       setSavingSpotifyApp(false);
     }
@@ -347,22 +354,50 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
       </form>
 
       <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
             <h2 className="text-base font-semibold text-white">
               Custom Spotify Developer App (Optional)
             </h2>
-            <p className="text-xs text-zinc-400">
-              Use your own Spotify App Client ID &amp; Secret to bypass the 25-user limit. Add
-              Redirect URI:{' '}
-              <code className="text-zinc-200">{window.location.origin}/api/spotify/callback</code>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Use your own Spotify App Client ID &amp; Secret to bypass the default 25-user limit.
             </p>
           </div>
-          {spotifyStatus?.usingCustomApp && (
-            <span className="rounded-full bg-spotify-green/15 text-spotify-green px-2.5 py-0.5 text-xs font-medium shrink-0">
-              Using Custom App
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${
+              spotifyStatus?.usingCustomApp
+                ? 'bg-spotify-green/15 text-spotify-green'
+                : 'bg-zinc-800 text-zinc-400'
+            }`}
+          >
+            {spotifyStatus?.usingCustomApp ? 'Using Custom App' : 'Using Default App'}
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+              Spotify Redirect URI
             </span>
-          )}
+            <code className="text-xs text-zinc-200 break-all">
+              https://twitch-spotify-queue.imm28653.workers.dev/api/spotify/callback
+            </code>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard.writeText(
+                'https://twitch-spotify-queue.imm28653.workers.dev/api/spotify/callback'
+              );
+              setCopiedRedirect(true);
+              onNotify('Copied Spotify Redirect URI!', 'success');
+              setTimeout(() => setCopiedRedirect(false), 1800);
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 text-xs text-zinc-200 shrink-0"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            {copiedRedirect ? 'Copied' : 'Copy'}
+          </button>
         </div>
 
         <form onSubmit={handleSaveCustomSpotifyApp} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -373,13 +408,23 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
             placeholder="Your Spotify Client ID"
             className="rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-spotify-green focus:outline-none"
           />
-          <input
-            type="password"
-            value={customClientSecret}
-            onChange={(e) => setCustomClientSecret(e.target.value)}
-            placeholder="Your Spotify Client Secret"
-            className="rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-spotify-green focus:outline-none"
-          />
+          <div className="relative">
+            <input
+              type={showSecret ? 'text' : 'password'}
+              value={customClientSecret}
+              onChange={(e) => setCustomClientSecret(e.target.value)}
+              placeholder="Your Spotify Client Secret"
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-950 pl-3.5 pr-10 py-2 text-sm text-white placeholder-zinc-500 focus:border-spotify-green focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowSecret((prev) => !prev)}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 p-1"
+              aria-label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
+            >
+              {showSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           <div className="sm:col-span-2 flex items-center gap-2 justify-end">
             {spotifyStatus?.usingCustomApp && (
               <button
@@ -388,7 +433,7 @@ export default function SettingsTab({ channel, spotifyStatus, settings, userRule
                 disabled={savingSpotifyApp}
                 className="rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 px-4 py-2 text-xs font-medium text-zinc-200 transition"
               >
-                Reset to Default
+                Clear Credentials
               </button>
             )}
             <button

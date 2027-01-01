@@ -188,7 +188,18 @@ export async function exchangeSpotifyCodeForChannel(env, channelId, code) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new SpotifyApiError(data.error_description || data.error || 'Spotify token exchange failed', res.status);
+    const rawMsg = data.error_description || data.error || 'Spotify token exchange failed';
+    if (data.error === 'invalid_client') {
+      throw new SpotifyApiError('Invalid Spotify Client ID or Client Secret.', res.status, 'INVALID_CLIENT');
+    }
+    if (String(rawMsg).toLowerCase().includes('redirect')) {
+      throw new SpotifyApiError(
+        'Spotify Redirect URI mismatch. Ensure https://twitch-spotify-queue.imm28653.workers.dev/api/spotify/callback is added in your Spotify App.',
+        res.status,
+        'REDIRECT_URI_MISMATCH'
+      );
+    }
+    throw new SpotifyApiError(rawMsg, res.status, 'OAUTH_ERROR');
   }
 
   const profileRes = await fetch(`${SPOTIFY_API_BASE}/me`, {

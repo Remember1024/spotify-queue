@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Crown, MessageCircleQuestion, MonitorPlay, Music2, X } from 'lucide-react';
+import { Crown, KeyRound, MessageCircleQuestion, MonitorPlay, Music2, X } from 'lucide-react';
 
 const TOPICS = [
   { id: 'spotify', label: 'Spotify / เพลง', icon: Music2 },
+  { id: 'customSpotify', label: 'Custom Spotify App', icon: KeyRound },
   { id: 'first', label: '1st Redeem', icon: Crown },
   { id: 'obs', label: 'OBS Overlay', icon: MonitorPlay },
 ];
@@ -10,9 +11,15 @@ const TOPICS = [
 const GUIDE_MESSAGES = {
   spotify: [
     '1. ไปที่แท็บ Overview → กด Connect Spotify (ต้องใช้ Spotify Premium และเปิดโปรแกรม Spotify Desktop ค้างไว้)',
-    '2. ถ้าไม่ได้ใช้ Spotify สามารถใช้ลิงก์ YouTube แทนได้ทันที โดยเปิดหน้า Dashboard ทิ้งไว้',
+    '2. ถ้าไม่ได้ใช้ Spotify หรือติดลิมิต 25 คน สามารถกดใช้แอป Spotify ของตัวเองได้ในแท็บ Settings (ดูหัวข้อ Custom Spotify App) หรือใช้ลิงก์ YouTube แทนได้ทันที',
     '3. ในกล่อง Twitch Channel Points Reward กดสร้างรางวัล หรือเลือก Reward เดิมที่อยากใช้ขอเพลง',
     '4. เมื่อคนดูกดแลกแต้มแล้ววางลิงก์ (หรือพิมพ์ชื่อเพลง) เพลงจะเข้าคิวให้อัตโนมัติครับ!',
+  ],
+  customSpotify: [
+    '1. เข้า developer.spotify.com/dashboard แล้วกด Create app (เลือก Web API)',
+    '2. ไปที่แท็บ Settings ของเว็บนี้ → กล่อง Custom Spotify Developer App (Optional) แล้วกด Copy ตรง Spotify Redirect URI',
+    '3. นำ Redirect URI (https://twitch-spotify-queue.imm28653.workers.dev/api/spotify/callback) ไปวางในหน้า Settings ของแอป Spotify แล้วกด Save',
+    '4. คัดลอก Client ID และ Client Secret จาก Spotify มาวางในแท็บ Settings ของเว็บนี้ → กด Save Custom Spotify App → กลับไปกด Connect Spotify ในแท็บ Overview ได้เลยครับ!',
   ],
   first: [
     '1. ไปที่แท็บ First Redeemer',
@@ -87,6 +94,8 @@ export default function HelpGuideWidget() {
                 วิธีใช้งาน{' '}
                 {topic === 'spotify'
                   ? 'Spotify / ขอเพลง'
+                  : topic === 'customSpotify'
+                  ? 'ตั้งค่า Custom Spotify App'
                   : topic === 'first'
                   ? 'First Redeemer (คนแรก)'
                   : 'OBS Overlay'}{' '}
